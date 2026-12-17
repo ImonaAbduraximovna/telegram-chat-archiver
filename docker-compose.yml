@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: tgarchive
+      POSTGRES_USER: tgarchive
+      POSTGRES_PASSWORD: tgarchive
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tgarchive -d tgarchive"]
+      interval: 5s
+      retries: 10
+
+  archiver:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:?Put BOT_TOKEN in a .env file}
+      DB_URL: jdbc:postgresql://db:5432/tgarchive
+      DB_USER: tgarchive
+      DB_PASSWORD: tgarchive
+      DOWNLOAD_MEDIA: "true"
+      MEDIA_DIR: /app/media
+    volumes:
+      - media:/app/media
+
+volumes:
+  pgdata:
+  media:
